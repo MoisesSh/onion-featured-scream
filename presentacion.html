@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Arquitectura Onion + Feature-Based + SCREAM | Next.js + TypeScript</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f9fafc;
+            color: #0a0c10;
+            line-height: 1.5;
+            scroll-behavior: smooth;
+        }
+
+        /* gradient background accent */
+        .bg-gradient-soft {
+            background: linear-gradient(135deg, #f5f7ff 0%, #edf2f7 100%);
+        }
+
+        /* container */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* cards & glassmorphism */
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(0px);
+            border-radius: 2rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05), 0 4px 8px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+
+        .card:hover {
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        /* code styling */
+        pre {
+            background: #0f172a;
+            border-radius: 1.25rem;
+            padding: 1.25rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.05);
+            margin: 1rem 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            background: #eef2ff;
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.5rem;
+            color: #1e293b;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+            font-size: inherit;
+        }
+
+        /* headings */
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #1e293b, #3b82f6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            line-height: 1.2;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            border-left: 5px solid #3b82f6;
+            padding-left: 1rem;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 1.25rem 0 0.75rem;
+            color: #0f172a;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #eef2ff;
+            color: #1e40af;
+            font-weight: 600;
+            padding: 0.25rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.01em;
+        }
+
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .pattern-card {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            padding: 1rem 1.2rem;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .pattern-card strong {
+            color: #2563eb;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        /* onion layers visualization */
+        .onion-visual {
+            display: flex;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+        .onion-layer {
+            text-align: center;
+            background: white;
+            border-radius: 2rem;
+            border: 2px solid #cbd5e1;
+            padding: 1.2rem;
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        .layer-inner {
+            background: #f8fafc;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            margin-top: 0.8rem;
+        }
+        .layer-core {
+            background: #dbeafe;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            font-weight: 700;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* folder tree simulation */
+        .folder-tree {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 1.2rem;
+            border-radius: 1.25rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+
+        .grid-2cols {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .footer-note {
+            background: #0f172a;
+            color: #cbd5e1;
+            border-radius: 2rem;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        hr {
+            margin: 2rem 0;
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, #e2e8f0, #3b82f6, #e2e8f0);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            h2 {
+                font-size: 1.5rem;
+            }
+        }
+        .highlight-text {
+            background: linear-gradient(120deg, #e0f2fe 0%, #bae6fd 80%);
+            padding: 0 0.2rem;
+            border-radius: 0.3rem;
+            font-weight: 500;
+        }
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0.8rem 0;
+        }
+        .step-number {
+            background: #2563eb;
+            color: white;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .repo-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body class="bg-gradient-soft">
+
+<div class="container">
+    <!-- Hero -->
+    <div class="card" style="padding: 2rem; margin-bottom: 2rem;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <span class="badge">Onion Architecture</span>
+                    <span class="badge">Feature-Based</span>
+                    <span class="badge">SCREAM</span>
+                    <span class="badge">Next.js 16</span>
+                    <span class="badge">TypeScript 5</span>
+                </div>
+                <h1>Arquitectura limpia<br>para productos sostenibles</h1>
+                <p style="font-size: 1.2rem; color: #334155; margin-top: 0.75rem; max-width: 600px;">Domain-centric · Ports & Adapters · Dependencias hacia adentro · Código que grita propósito</p>
+            </div>
+            <div style="font-family: monospace; background: #eef2ff; padding: 0.75rem 1.2rem; border-radius: 2rem;">
+                ⚡ Next.js + React 19
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de patrones -->
+    <div class="card" style="padding: 1.8rem;">
+        <h2 style="margin-top: 0;">📐 13 patrones estratégicos</h2>
+        <div class="pattern-grid">
+            <div class="pattern-card"><strong>Onion Architecture</strong><br>Capas domain → application → infra → ui</div>
+            <div class="pattern-card"><strong>Feature-Based</strong><br>Todo agrupado por negocio: <code>features/catalog</code></div>
+            <div class="pattern-card"><strong>SCREAM</strong><br><code>entities/</code>, <code>use-cases/</code>, <code>repositories/</code></div>
+            <div class="pattern-card"><strong>Ports & Adapters</strong><br>RepositorioProducto (puerto) → Mock / Django</div>
+            <div class="pattern-card"><strong>Repository Pattern</strong><br>Abstracción de persistencia en domain</div>
+            <div class="pattern-card"><strong>Dependency Injection</strong><br>Caso de uso recibe repo por parámetro</div>
+            <div class="pattern-card"><strong>DTO Pattern</strong><br>Desacopla entidad de UI</div>
+            <div class="pattern-card"><strong>Value Object</strong><br><code>Precio</code> inmutable con validación</div>
+            <div class="pattern-card"><strong>Entity</strong><br><code>Producto</code> con identidad (id)</div>
+            <div class="pattern-card"><strong>Use Case</strong><br><code>listarProductos</code> orquesta flujo</div>
+            <div class="pattern-card"><strong>Data Mapper</strong><br>Respuesta Django → Entidad dominio</div>
+            <div class="pattern-card"><strong>Factory Functions</strong><br><code>crearPrecio()</code>, <code>crearProducto()</code></div>
+            <div class="pattern-card"><strong>Module Pattern</strong><br>Exporta tipo + funciones (estilo funcional)</div>
+        </div>
+    </div>
+
+    <!-- Estructura real del proyecto -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem;">
+        <h2>📁 Estructura real (Feature-Based + SCREAM)</h2>
+        <div class="folder-tree">
+            src/<br>
+            ├── app/<br>
+            │   └── productos/<br>
+            │       └── page.tsx<br>
+            └── features/<br>
+                └── catalog/<br>
+                    ├── domain/<br>
+                    │   ├── entities/Producto.ts<br>
+                    │   ├── value-objects/Precio.ts<br>
+                    │   └── ports/RepositorioProducto.ts<br>
+                    ├── application/<br>
+                    │   ├── dto/ProductoDTO.ts<br>
+                    │   └── use-cases/ListarProductos.ts<br>
+                    ├── infraestructure/<br>
+                    │   ├── http/clienteDjango.ts<br>
+                    │   ├── mappers/MapeadorProducto.ts<br>
+                    │   └── repositories/{Mock, Django}.ts<br>
+                    └── ui/ListaProductos.tsx
+        </div>
+        <p style="margin-top: 1rem;">✨ Cada feature aísla dominio, aplicación e infraestructura — escalabilidad y autonomía.</p>
+    </div>
+
+    <!-- Regla de dependencias (Onion visual) -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem;">
+        <h2>🧅 Onion Architecture — Dependencias hacia adentro</h2>
+        <div class="onion-visual">
+            <div class="onion-layer">
+                <strong>🖥️ app/</strong> (composición)
+                <div class="layer-inner">
+                    <strong>🎨 ui/</strong> (componentes)
+                    <div class="layer-inner">
+                        <strong>🔌 infrastructure/</strong> (adapters)
+                        <div class="layer-inner">
+                            <strong>⚙️ application/</strong> (use cases)
+                            <div class="layer-inner layer-core">
+                                <strong>⬤ domain/</strong><br>zero external dependencies
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p style="font-size: 0.75rem; margin-top: 0.8rem;">✅ Domain no conoce a nadie → Application solo conoce Domain → Infrastructure conoce Application+Domain → UI conoce Application → App orquesta todo</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Domain y ejemplos de código -->
+    <div class="grid-2cols" style="margin-top: 2rem;">
+        <div class="card" style="padding: 1.5rem;">
+            <h3 style="margin-top:0;">🎯 Domain — Value Object</h3>
+            <pre><code>// Precio.ts (Value Object)
+export type Precio = {
+  readonly cantidad: number;
+  readonly moneda: string;
+};
+
+export function crearPrecio(cantidad: number, moneda: string): Precio {
+  if (cantidad <= 0) throw new Error('Precio positivo');
+  return { cantidad, moneda };
+}</code></pre>
+            <h3>🏷️ Entity + Factory</h3>
+            <pre><code>import { Precio } from '../value-objects/Precio';
+
+export type Producto = {
+  readonly id: string;
+  nombre: string;
+  precio: Precio;
+  enStock: boolean;
+};
+
+export function crearProducto(...): Producto {
+  if (!nombre || nombre.length < 2) throw new Error('Nombre inválido');
+  return { id, nombre, precio, enStock };
+}</code></pre>
+        </div>
+        <div class="card" style="padding: 1.5rem;">
+            <h3 style="margin-top:0;">🔌 Puerto (Port) — inversión de dependencias</h3>
+            <pre><code>// domain/ports/RepositorioProducto.ts
+import type { Producto } from '../entities/Producto';
+
+export type RepositorioProducto = {
+  obtenerTodos(): Promise&lt;Producto[]&gt;;
+};</code></pre>
+            <h3>🧠 Use Case (Application)</h3>
+            <pre><code>// application/use-cases/ListarProductos.ts
+export async function listarProductos(
+  repo: RepositorioProducto
+): Promise&lt;ProductoDTO[]&gt; {
+  const productos = await repo.obtenerTodos();
+  return productos.map(p => ({
+    id: p.id, nombre: p.nombre,
+    precioCantidad: p.precio.cantidad,
+    precioMoneda: p.precio.moneda,
+    enStock: p.enStock,
+  }));
+}</code></pre>
+        </div>
+    </div>
+
+    <!-- Infrastructure: Mock + Django, Mapper -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem;">
+        <h2>⚙️ Infrastructure — Adaptadores concretos</h2>
+        <div class="grid-2cols" style="margin-top: 1rem;">
+            <div>
+                <h3>📦 Repositorio Mock</h3>
+                <pre><code>export const repositorioProductoMock: RepositorioProducto = {
+  obtenerTodos: async () => [
+    crearProducto('1', 'Laptop', crearPrecio(999, 'USD'), true),
+    crearProducto('2', 'Mouse', crearPrecio(25, 'USD'), true)
+  ]
+};</code></pre>
+            </div>
+            <div>
+                <h3>🌍 Repositorio Django (HTTP)</h3>
+                <pre><code>export const repositorioProductoDjango: RepositorioProducto = {
+  obtenerTodos: async () => {
+    const data = await clienteDjango.get&lt;RespuestaDjango[]&gt;('/productos');
+    return data.map(aProducto);
+  }
+};</code></pre>
+            </div>
+        </div>
+        <h3>🗺️ Mapper (snake_case → dominio)</h3>
+        <pre><code>export function aProducto(dato: RespuestaDjango): Producto {
+  const precio = crearPrecio(dato.precio.cantidad, dato.precio.moneda);
+  return crearProducto(dato.id, dato.nombre, precio, dato.en_stock);
+}</code></pre>
+        <p><span class="highlight-text">⚡ Cambiar de mock a Django: una línea en page.tsx</span></p>
+    </div>
+
+    <!-- UI y composición final -->
+    <div class="grid-2cols" style="margin-top: 2rem;">
+        <div class="card" style="padding: 1.5rem;">
+            <h3>🎨 UI — Componente tonto (solo presentación)</h3>
+            <pre><code>// ui/ListaProductos.tsx
+import type { ProductoDTO } from '../application/dto/ProductoDTO';
+
+export function ListaProductos({ productos }: { productos: ProductoDTO[] }) {
+  return (
+    &lt;ul&gt;
+      {productos.map(p => (
+        &lt;li key={p.id}&gt;
+          &lt;strong&gt;{p.nombre}&lt;/strong&gt; - {p.precioCantidad} {p.precioMoneda}
+          {!p.enStock && ' (sin stock)'}
+        &lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+        </div>
+        <div class="card" style="padding: 1.5rem;">
+            <h3>🚀 Next.js Page — Composición final</h3>
+            <pre><code>// app/productos/page.tsx
+import { repositorioProductoMock } from '@/features/catalog/infraestructure/repositories/RepositorioProductoMock';
+import { listarProductos } from '@/features/catalog/application/use-cases/ListarProductos';
+import { ListaProductos } from '@/features/catalog/ui/ListaProductos';
+
+export default async function ProductosPage() {
+  const productos = await listarProductos(repositorioProductoMock);
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Catálogo&lt;/h1&gt;
+      &lt;ListaProductos productos={productos} /&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+            <div class="repo-buttons">
+                <div class="badge" style="background:#dbeafe;">🔁 Inyección explícita</div>
+                <div class="badge" style="background:#dbeafe;">🧪 Testeable</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flujo completo -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem;">
+        <h2>🔄 Flujo de ejecución (Mock o Django)</h2>
+        <div class="flow-step"><span class="step-number">1</span> <code>app/productos/page.tsx</code> inyecta repositorio</div>
+        <div class="flow-step"><span class="step-number">2</span> <code>listarProductos(repo)</code> ejecuta caso de uso</div>
+        <div class="flow-step"><span class="step-number">3</span> Repositorio (Mock/Django) obtiene datos</div>
+        <div class="flow-step"><span class="step-number">4</span> Factory + Value Objects validan reglas de negocio</div>
+        <div class="flow-step"><span class="step-number">5</span> Use case mapea Producto → DTO</div>
+        <div class="flow-step"><span class="step-number">6</span> <code>ListaProductos</code> renderiza UI con DTOs</div>
+        <div class="flow-step"><span class="step-number">7</span> 🎉 Usuario visualiza productos</div>
+        <p style="margin-top: 1rem;">✅ Con Django el flujo es idéntico: solo cambia el adaptador, el dominio y casos de uso permanecen intactos.</p>
+    </div>
+
+    <!-- ¿Qué problema resuelve cada capa? tabla -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem; overflow-x: auto;">
+        <h2>🧩 Responsabilidades por capa</h2>
+        <table style="width:100%; border-collapse: collapse; text-align: left;">
+            <thead><tr style="border-bottom: 2px solid #cbd5e1;"><th>Capa</th><th>Problema que resuelve</th><th>Sin esto...</th></tr></thead>
+            <tbody>
+                <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px 0;"><strong>Domain</strong></td><td>Lógica de negocio centralizada y validaciones</td><td>Reglas inconsistentes en componentes</td></tr>
+                <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px 0;"><strong>Application</strong></td><td>Casos de uso puros, sin efectos laterales</td><td>Componentes con fetch + lógica mixta</td></tr>
+                <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px 0;"><strong>Ports</strong></td><td>Desacoplamiento de APIs externas</td><td>Cambiar backend = reescribir todo</td></tr>
+                <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px 0;"><strong>Infrastructure</strong></td><td>Implementaciones concretas (HTTP, mock)</td><td>Código fetch repetido en 20 archivos</td></tr>
+                <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px 0;"><strong>DTOs</strong></td><td>Entidades de dominio protegidas de UI</td><td>Cambios en modelo rompen 50 componentes</td></tr>
+                <tr><td style="padding:12px 0;"><strong>UI</strong></td><td>Solo presentación, sin lógica de negocio</td><td>Componentes de 500 líneas imposibles de mantener</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Feature-Based vs Capas planas + SCREAM -->
+    <div class="grid-2cols" style="margin-top: 2rem;">
+        <div class="card" style="padding: 1.5rem;">
+            <h3>📌 Feature-Based > capas planas</h3>
+            <div class="folder-tree" style="background:#f1f5f9; color:#0f172a; margin-top:0.5rem;">
+                ❌ Enfoque por capas:<br>
+                domain/ (todo junto)<br>
+                application/ (mezcla features)<br><br>
+                ✅ Feature-Based:<br>
+                features/catalog/ (domain,app,infra,ui)<br>
+                features/users/<br>
+                features/orders/
+            </div>
+            <p style="margin-top: 0.8rem;">👉 Si modificas "productos", solo tocas una carpeta. Cohesión radical.</p>
+        </div>
+        <div class="card" style="padding: 1.5rem;">
+            <h3>📣 SCREAM: Arquitectura que grita</h3>
+            <p style="margin-bottom: 0.5rem;">❌ <code>controllers/, services/, models/</code> → gritan "tecnología"</p>
+            <p>✅ <code>features/catalog/domain/entities/</code>, <code>use-cases/</code> → gritan <span class="highlight-text">"catálogo de productos"</span></p>
+            <div style="background:#eef2ff; border-radius:1rem; padding:0.8rem; margin-top:0.8rem;">
+                <code>src/features/catalog/application/use-cases/ListarProductos.ts</code> → el nombre ya cuenta la intención del negocio.
+            </div>
+        </div>
+    </div>
+
+    <!-- Beneficios concretos -->
+    <div class="card" style="padding: 1.8rem; margin-top: 2rem;">
+        <h2>🏆 Beneficios tangibles</h2>
+        <div class="grid-2cols">
+            <div>
+                <ul style="margin-left: 1.2rem;">
+                    <li><strong>✅ Testeabilidad</strong> – Casos de uso reciben mocks del puerto</li>
+                    <li><strong>✅ Cambiar backend sin reescribir</strong> – solo cambiar adaptador (1 línea)</li>
+                    <li><strong>✅ Onboarding rápido</strong> – carpetas narran la funcionalidad</li>
+                </ul>
+            </div>
+            <div>
+                <ul style="margin-left: 1.2rem;">
+                    <li><strong>✅ Código predecible</strong> – cada cosa tiene su lugar: feature/capa/archivo</li>
+                    <li><strong>✅ Reglas de negocio centralizadas</strong> – factories = single source of truth</li>
+                    <li><strong>✅ UI desacoplada</strong> – no sabe de dónde vienen los datos</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ¿Cuándo NO usar? + Stack -->
+    <div class="grid-2cols" style="margin-top: 2rem;">
+        <div class="card" style="padding: 1.5rem;">
+            <h3>⚠️ Cuándo NO aplicar esta arquitectura</h3>
+            <ul style="margin-left: 1.2rem;">
+                <li>Prototipos rápidos / MVP de 1 semana</li>
+                <li>Landing pages estáticas sin lógica de negocio</li>
+                <li>Equipo de 1 persona sin proyección de crecimiento</li>
+                <li>Aplicaciones con 2 endpoints</li>
+            </ul>
+            <p style="margin-top: 1rem;">Pero si buscas mantenibilidad a largo plazo, es la elección profesional.</p>
+        </div>
+        <div class="card" style="padding: 1.5rem;">
+            <h3>🛠️ Stack real</h3>
+            <table style="width:100%">
+                <tr><td><strong>Next.js</strong></td><td>16.2.6 (App Router)</td></tr>
+                <tr><td><strong>React</strong></td><td>19.2.4</td></tr>
+                <tr><td><strong>TypeScript</strong></td><td>5.x</td></tr>
+                <tr><td><strong>Tailwind CSS</strong></td><td>4.x</td></tr>
+                <tr><td><strong>Turbopack</strong></td><td>bundler por defecto</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Resumen final y CTA -->
+    <div class="card" style="padding: 2rem; margin-top: 2rem; background: linear-gradient(115deg, #ffffff, #f8fafc); text-align: center;">
+        <h2 style="border-left: none; text-align: center;">🧅 Onion + Feature-Based + SCREAM</h2>
+        <p style="font-size: 1.2rem; max-width: 700px; margin: 1rem auto;">Arquitectura que <span class="highlight-text">protege el dominio, grita propósito y escala con el negocio</span>. Cada capa, cada feature, cada puerto construye un código resiliente.</p>
+        <hr style="width: 80px; margin: 1rem auto; height: 3px;">
+        <div style="display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
+            <span class="badge" style="background:#1e293b; color:white;">📦 Repositorio: onion-featurebased-scream-arquitecture</span>
+            <span class="badge" style="background:#2563eb; color:white;">Next.js 16 · TypeScript · Tailwind</span>
+        </div>
+    </div>
+
+    <!-- Footer con contacto -->
+    <div class="footer-note">
+        <p style="font-weight: 600;">✨ Arquitectura limpia para equipos de alto rendimiento ✨</p>
+        <p style="margin-top: 0.5rem;">Presentación técnica — Patrones, DDD ligero, Ports & Adapters</p>
+        <p style="margin-top: 1rem; font-size: 0.85rem;">📬 contacto@arquitectura.dev | github.com/onion-scream-demo</p>
+        <p style="font-size: 0.7rem; opacity: 0.6;">© 2026 — Principios Onion + SCREAM + Feature-Based aplicados en producción</p>
+    </div>
+</div>
+</body>
+</html>

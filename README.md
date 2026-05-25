@@ -34,3 +34,67 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+# 1. Domain (núcleo)
+
+1.1 Value Objects (ej: Price)
+
+1.2 Entities (ej: Product)
+
+1.3 Ports / Interfaces de repositorio (ej: ProductRepository)
+
+1.4 Events (ej: ProductCreatedEvent)
+
+1.5 Exceptions (ej: ProductNotFoundError)
+
+# 2. Application (casos de uso)
+
+2.1 DTOs de entrada y salida (ej: CreateProductInputDTO, ProductDTO)
+
+2.2 Use Cases (ej: GetProductUseCase, CreateProductUseCase)
+
+2.3 Ports de servicios secundarios (opcional) (ej: NotificationService)
+
+# 3. Infrastructure (adaptadores concretos)
+
+3.1 Mappers (ej: ProductMapper)
+
+3.2 Repositorios concretos (ej: PrismaProductRepository)
+
+3.3 Servicios concretos (ej: SendGridNotificationService)
+
+3.4 Clientes HTTP / SDK (opcional)
+
+# 4. UI (presentación)
+
+4.1 Componentes (Server y Client) (ej: ProductDetail, ProductForm)
+
+4.2 Hooks específicos (ej: useProductSearch)
+
+4.3 Estilos locales (opcional)
+
+# 5. App (Next.js routing y composición)
+
+5.1 Páginas (ej: app/products/[id]/page.tsx)
+
+5.2 Layouts globales
+
+5.3 API routes (si exponen endpoints, delegando en use cases)
+
+# 6. Shared (código común entre features – opcional)
+
+6.1 Domain compartido (ej: Money)
+
+6.2 UI compartida (ej: Button, Modal, useLocalStorage)
+
+6.3 Infrastructure compartida (ej: HttpClient, Logger)
+
+# 7. Lib (helpers puramente técnicos – opcional)
+
+7.1 Utilidades sin lógica de negocio (ej: formatDate, generateId)
+
+# 8. Config (configuración global – opcional)
+
+8.1 Variables de entorno tipadas
+
+8.2 Constantes globales
